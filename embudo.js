@@ -3,6 +3,8 @@
   var $ = function(i){ return document.getElementById(i); };
   var pasos = [].slice.call(form.querySelectorAll('.step')), total = pasos.length - 1, contacto = $('contacto');
   var cur = 0, data = {}, modo = 'agendar', motivo = '', enviado = false;
+  /* Quien ya respondió las preguntas por DM llega con ?dm=agendar, ?dm=una-institucion o ?dm=demanda-reciente: pasa directo a sus datos. */
+  var dm = new URLSearchParams(location.search).get('dm') || ''; if (!/^(agendar|una-institucion|demanda-reciente)$/.test(dm)) dm = '';
 
   /* Reglas del filtro. «no» = no califica y no se agenda. «contactar» = no renegocia, pero puede haber otra vía. */
   var FINES = {
@@ -18,7 +20,7 @@
     cur = i; ver(pasos[i]);
     $('bar').style.width = (i / total * 100 + (i < total ? 8 : 0)) + '%';
     $('count').textContent = i < total ? (i + 1) + ' de ' + total : 'Último paso';
-    $('qnav').style.display = ''; $('back').hidden = i === 0;
+    $('qnav').style.display = ''; $('back').hidden = i === 0 || !!dm;
     if (pasos[i] === contacto) formulario();
   }
   function abrir(e){
@@ -83,6 +85,7 @@
      del filtro en campos ocultos; cuando se envía, GHL avisa con «set-sticky-contacts» y se sigue al calendario. */
   var GHL = 'https://api.leadconnectorhq.com/widget/', eventoId = '';
   function resumen(){
+    if (dm) return 'Respondió las preguntas por mensaje de Instagram';
     return [['Sueldo en deudas','sueldo'],['Instituciones','instituciones'],['2 o más deudas sobre $3 millones','dos_deudas'],['Demanda notificada','demanda'],['Monto total','monto']]
       .filter(function(x){ return data[x[1]] && (modo === 'agendar' || pasos.findIndex(function(p){ return p.dataset.name === x[1]; }) <= origen); })
       .map(function(x){ return x[0] + ': ' + data[x[1]]; }).join(' | ');
@@ -130,5 +133,6 @@
 
   var box = document.querySelector('.vsl'), v = box.querySelector('video');
   box.querySelector('button').addEventListener('click', function(){ box.classList.add('is-on'); v.controls = true; v.play(); VAT.evento('VideoLanding', {}, '', true); });
-  mostrar(0);
+  if (dm) { if (dm !== 'agendar') { modo = 'contactar'; motivo = dm; } textos(); abrir(); mostrar(total); }
+  else mostrar(0);
 })();
