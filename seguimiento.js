@@ -20,7 +20,9 @@
     origen: function(){ var o = {}; for (var k in guardado) o[k] = guardado[k]; o.fbp = cookie('_fbp'); o.fbc = cookie('_fbc') || o.fbc || ''; return o; },
     id: function(p){ return p + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8); },
     evento: function(n, datos, id, propio){
-      try { if (window.fbq) fbq(propio ? 'trackCustom' : 'track', n, datos || {}, id ? { eventID: id } : undefined); } catch(_){}
+      // Con CAPI_EN_GHL activo, Lead y Schedule los manda GHL por la API (ese paso no acepta ID de evento): el navegador no los repite.
+      var porAPI = C.CAPI_EN_GHL && (n === 'Lead' || n === 'Schedule');
+      try { if (window.fbq && !porAPI) fbq(propio ? 'trackCustom' : 'track', n, datos || {}, id ? { eventID: id } : undefined); } catch(_){}
       try { (window.dataLayer = window.dataLayer || []).push({ event: n, datos: datos || {} }); } catch(_){}
     }
   };
